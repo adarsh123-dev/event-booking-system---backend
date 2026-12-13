@@ -49,7 +49,6 @@ public class SecurityConfig {
                 new DaoAuthenticationProvider(customUserDetailsService);
 
         authProvider.setPasswordEncoder(passwordEncoder());
-
         return authProvider;
     }
 
@@ -64,8 +63,10 @@ public class SecurityConfig {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(
-                List.of("http://localhost:5173"));
+        configuration.setAllowedOrigins(List.of(
+                "http://localhost:5173",
+                "https://your-frontend.vercel.app"
+        ));
 
         configuration.setAllowedMethods(
                 List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
@@ -79,7 +80,6 @@ public class SecurityConfig {
                 new UrlBasedCorsConfigurationSource();
 
         source.registerCorsConfiguration("/**", configuration);
-
         return source;
     }
 
@@ -89,11 +89,8 @@ public class SecurityConfig {
 
         http
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-
             .csrf(csrf -> csrf.disable())
-
             .formLogin(form -> form.disable())
-
             .httpBasic(basic -> basic.disable())
 
             .sessionManagement(session -> session
@@ -104,37 +101,35 @@ public class SecurityConfig {
                 // Authentication APIs
                 .requestMatchers("/api/auth/**").permitAll()
 
-                // Uploaded event images
+                // Public event browsing
+                .requestMatchers(HttpMethod.GET, "/api/events/**").permitAll()
+
+                // Uploaded images
                 .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
 
-                // USER and ADMIN can book tickets
+                // Booking an event
                 .requestMatchers(HttpMethod.POST, "/api/events/*/book")
                 .hasAnyRole("USER", "ADMIN")
 
-                // Only ADMIN can create events and add seats
+                // Admin event management
                 .requestMatchers(HttpMethod.POST, "/api/events/**")
                 .hasRole("ADMIN")
 
-                // Only ADMIN can update and delete events
                 .requestMatchers(HttpMethod.PUT, "/api/events/**")
                 .hasRole("ADMIN")
 
                 .requestMatchers(HttpMethod.DELETE, "/api/events/**")
                 .hasRole("ADMIN")
 
-                // USER and ADMIN can view events
-                .requestMatchers(HttpMethod.GET, "/api/events/**")
-                .hasAnyRole("USER", "ADMIN")
-
-                // Only ADMIN can access admin booking APIs
+                // Admin bookings
                 .requestMatchers("/api/bookings/admin/**")
                 .hasRole("ADMIN")
 
-                // USER and ADMIN can access booking APIs
+                // User and admin bookings
                 .requestMatchers("/api/bookings/**")
                 .hasAnyRole("USER", "ADMIN")
 
-                // All other requests require authentication
+                // Other requests
                 .anyRequest().authenticated()
             )
 
