@@ -1,6 +1,7 @@
 
 package com.incubyte.event_booking_system.service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -60,22 +61,51 @@ public class EventService {
 
     // GET EVENT BY ID
     public Event getEventById(Long id) {
-
         return eventRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Event not found"));
     }
 
-    // SEARCH EVENTS (temporary keyword search)
-    public List<Event> searchEvents(String keyword) {
+    // ADVANCED EVENT SEARCH
+    public List<Event> searchEvents(
+            String keyword,
+            String venue,
+            String category,
+            LocalDateTime startDate,
+            LocalDateTime endDate,
+            BigDecimal minPrice,
+            BigDecimal maxPrice) {
 
-        if (keyword == null || keyword.isBlank()) {
-            return getAllEvents();
+        if (startDate != null && endDate != null
+                && startDate.isAfter(endDate)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Start date cannot be after end date");
         }
 
-        return eventRepository
-                .findByEventNameContainingIgnoreCaseOrDescriptionContainingIgnoreCase(
-                        keyword.trim(), keyword.trim());
+        if (minPrice != null && maxPrice != null
+                && minPrice.compareTo(maxPrice) > 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Minimum price cannot be greater than maximum price");
+        }
+
+        return eventRepository.searchEvents(
+                LocalDateTime.now(),
+                normalize(keyword),
+                normalize(venue),
+                normalize(category),
+                startDate,
+                endDate,
+                minPrice,
+                maxPrice);
+    }
+
+    // REMOVE EXTRA SPACES AND EMPTY SEARCH VALUES
+    private String normalize(String value) {
+        return value == null || value.isBlank()
+                ? null
+                : value.trim();
     }
 
     // UPDATE EVENT WITHOUT IMAGE
@@ -88,12 +118,10 @@ public class EventService {
             Long id, EventRequest request, String imageUrl) {
 
         Event existingEvent = getEventById(id);
-
         validateEventDate(request.getEventDate());
 
         if (!existingEvent.getEventCode().equals(request.getEventCode())
                 && eventRepository.existsByEventCode(request.getEventCode())) {
-
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "Event code already exists");
         }
@@ -115,7 +143,6 @@ public class EventService {
         existingEvent.setCategory(request.getCategory());
         existingEvent.setTicketPrice(request.getTicketPrice());
         existingEvent.setTotalSeats(request.getTotalSeats());
-
         existingEvent.setAvailableSeats(
                 request.getTotalSeats() - bookedSeats);
 
@@ -128,7 +155,6 @@ public class EventService {
 
     // DELETE EVENT
     public void deleteEvent(Long id) {
-
         Event event = getEventById(id);
 
         if (!event.getTotalSeats().equals(event.getAvailableSeats())) {
@@ -142,7 +168,6 @@ public class EventService {
 
     // DATE VALIDATION
     private void validateEventDate(LocalDateTime eventDate) {
-
         if (eventDate == null || !eventDate.isAfter(LocalDateTime.now())) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,

@@ -1,8 +1,11 @@
 
 package com.incubyte.event_booking_system.controller;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -31,7 +34,7 @@ public class EventController {
         this.eventImageService = eventImageService;
     }
 
-    // CREATE EVENT (WITHOUT IMAGE)
+    // CREATE EVENT
     @PostMapping
     public ResponseEntity<Event> createEvent(
             @Valid @RequestBody EventRequest request) {
@@ -40,7 +43,7 @@ public class EventController {
                 .body(eventService.createEvent(request));
     }
 
-    // CREATE EVENT (WITH IMAGE)
+    // CREATE EVENT WITH IMAGE
     @PostMapping(value = "/with-image",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Event> createEventWithImage(
@@ -53,7 +56,7 @@ public class EventController {
                 .body(eventService.createEvent(request, imageUrl));
     }
 
-    // GET ALL EVENTS
+    // GET ALL UPCOMING EVENTS
     @GetMapping
     public ResponseEntity<List<Event>> getAllEvents() {
 
@@ -68,15 +71,35 @@ public class EventController {
         return ResponseEntity.ok(eventService.getEventById(id));
     }
 
-    // SEARCH EVENT
+    // ADVANCED EVENT SEARCH
     @GetMapping("/search")
     public ResponseEntity<List<Event>> searchEvents(
-            @RequestParam(required = false) String keyword) {
 
-        return ResponseEntity.ok(eventService.searchEvents(keyword));
+            @RequestParam(required = false) String keyword,
+
+            @RequestParam(required = false) String venue,
+
+            @RequestParam(required = false) String category,
+
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+            LocalDateTime startDate,
+
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+            LocalDateTime endDate,
+
+            @RequestParam(required = false) BigDecimal minPrice,
+
+            @RequestParam(required = false) BigDecimal maxPrice) {
+
+        return ResponseEntity.ok(
+                eventService.searchEvents(
+                        keyword, venue, category,
+                        startDate, endDate, minPrice, maxPrice));
     }
 
-    // UPDATE EVENT (WITHOUT IMAGE)
+    // UPDATE EVENT
     @PutMapping("/{id}")
     public ResponseEntity<Event> updateEvent(
             @PathVariable Long id,
@@ -86,7 +109,7 @@ public class EventController {
                 eventService.updateEvent(id, request));
     }
 
-    // UPDATE EVENT (WITH OPTIONAL NEW IMAGE)
+    // UPDATE EVENT WITH IMAGE
     @PutMapping(value = "/{id}/with-image",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Event> updateEventWithImage(
