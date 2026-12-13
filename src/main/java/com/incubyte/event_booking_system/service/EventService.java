@@ -7,6 +7,7 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.incubyte.event_booking_system.dto.EventRequest;
@@ -151,6 +152,29 @@ public class EventService {
         }
 
         return eventRepository.save(existingEvent);
+    }
+
+    // ADMIN: ADD SEATS TO AN EVENT
+    @Transactional
+    public Event addSeats(Long eventId, Integer seats) {
+
+        if (seats == null || seats <= 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Seats must be greater than zero");
+        }
+
+        Event event = eventRepository.findByIdForUpdate(eventId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Event not found"));
+
+        event.setTotalSeats(event.getTotalSeats() + seats);
+
+        event.setAvailableSeats(
+                event.getAvailableSeats() + seats);
+
+        return eventRepository.save(event);
     }
 
     // DELETE EVENT

@@ -10,7 +10,6 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -23,6 +22,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import com.incubyte.event_booking_system.security.CustomUserDetailsService;
 import com.incubyte.event_booking_system.security.JwtAuthenticationFilter;
 
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
@@ -33,7 +34,6 @@ public class SecurityConfig {
     public SecurityConfig(
             JwtAuthenticationFilter jwtAuthenticationFilter,
             CustomUserDetailsService customUserDetailsService) {
-
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.customUserDetailsService = customUserDetailsService;
     }
@@ -45,20 +45,18 @@ public class SecurityConfig {
 
     @Bean
     public DaoAuthenticationProvider authenticationProvider() {
-
-        DaoAuthenticationProvider provider =
+        DaoAuthenticationProvider authProvider =
                 new DaoAuthenticationProvider(customUserDetailsService);
 
-        provider.setPasswordEncoder(passwordEncoder());
+        authProvider.setPasswordEncoder(passwordEncoder());
 
-        return provider;
+        return authProvider;
     }
 
     @Bean
     public AuthenticationManager authenticationManager(
-            AuthenticationConfiguration configuration) throws Exception {
-
-        return configuration.getAuthenticationManager();
+            AuthenticationConfiguration config) throws Exception {
+        return config.getAuthenticationManager();
     }
 
     @Bean
@@ -94,39 +92,53 @@ public class SecurityConfig {
 
             .csrf(csrf -> csrf.disable())
 
-            .sessionManagement(session ->
-                session.sessionCreationPolicy(
-                    SessionCreationPolicy.STATELESS))
+            .formLogin(form -> form.disable())
 
-            .authenticationProvider(authenticationProvider())
+            .httpBasic(basic -> basic.disable())
+
+            .sessionManagement(session -> session
+                .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
             .authorizeHttpRequests(auth -> auth
 
                 // Authentication APIs
                 .requestMatchers("/api/auth/**").permitAll()
 
-                // Public access to uploaded event images
+                // Uploaded event images
                 .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
 
-                // Event management - ADMIN only
-                .requestMatchers(HttpMethod.POST, "/api/events/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.PUT, "/api/events/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.DELETE, "/api/events/**").hasRole("ADMIN")
+                // USER and ADMIN can book tickets
+                .requestMatchers(HttpMethod.POST, "/api/events/*/book")
+                .hasAnyRole("USER", "ADMIN")
 
-                // View events - USER and ADMIN
+                // Only ADMIN can create events and add seats
+                .requestMatchers(HttpMethod.POST, "/api/events/**")
+                .hasRole("ADMIN")
+
+                // Only ADMIN can update and delete events
+                .requestMatchers(HttpMethod.PUT, "/api/events/**")
+                .hasRole("ADMIN")
+
+                .requestMatchers(HttpMethod.DELETE, "/api/events/**")
+                .hasRole("ADMIN")
+
+                // USER and ADMIN can view events
                 .requestMatchers(HttpMethod.GET, "/api/events/**")
-                    .hasAnyRole("USER", "ADMIN")
+                .hasAnyRole("USER", "ADMIN")
 
-                // View all bookings - ADMIN only
-                .requestMatchers("/api/bookings/admin/**").hasRole("ADMIN")
+                // Only ADMIN can access admin booking APIs
+                .requestMatchers("/api/bookings/admin/**")
+                .hasRole("ADMIN")
 
-                // Other booking APIs
+                // USER and ADMIN can access booking APIs
                 .requestMatchers("/api/bookings/**")
-                    .hasAnyRole("USER", "ADMIN")
+                .hasAnyRole("USER", "ADMIN")
 
-                // Everything else requires authentication
+                // All other requests require authentication
                 .anyRequest().authenticated()
             )
+
+            .authenticationProvider(authenticationProvider())
 
             .addFilterBefore(
                 jwtAuthenticationFilter,

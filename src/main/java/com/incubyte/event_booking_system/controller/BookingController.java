@@ -1,3 +1,4 @@
+
 package com.incubyte.event_booking_system.controller;
 
 import java.util.List;
@@ -23,7 +24,7 @@ public class BookingController {
         this.bookingService = bookingService;
     }
 
-    // Book tickets
+    // EXISTING API: Book tickets
     @PostMapping
     public ResponseEntity<BookingResponse> bookTickets(
             @Valid @RequestBody BookingRequest request,
@@ -36,7 +37,16 @@ public class BookingController {
                 .body(response);
     }
 
-    // Get logged-in user's bookings
+    // REQUIRED API: Get logged-in user's bookings
+    @GetMapping("/me")
+    public ResponseEntity<List<BookingResponse>> getMyBookingsNew(
+            Authentication authentication) {
+
+        return ResponseEntity.ok(
+                bookingService.getMyBookings(authentication.getName()));
+    }
+
+    // EXISTING FRONTEND API: Get logged-in user's bookings
     @GetMapping("/my")
     public ResponseEntity<List<BookingResponse>> getMyBookings(
             Authentication authentication) {
@@ -56,7 +66,18 @@ public class BookingController {
                         id, authentication.getName()));
     }
 
-    // Cancel booking
+    // REQUIRED API: Cancel booking using POST
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<BookingResponse> cancelBookingNew(
+            @PathVariable Long id,
+            Authentication authentication) {
+
+        return ResponseEntity.ok(
+                bookingService.cancelBooking(
+                        id, authentication.getName()));
+    }
+
+    // EXISTING FRONTEND API: Cancel booking using PUT
     @PutMapping("/{id}/cancel")
     public ResponseEntity<BookingResponse> cancelBooking(
             @PathVariable Long id,

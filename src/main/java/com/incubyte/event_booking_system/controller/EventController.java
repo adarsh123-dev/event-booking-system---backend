@@ -4,18 +4,24 @@ package com.incubyte.event_booking_system.controller;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
+import com.incubyte.event_booking_system.dto.BookingRequest;
+import com.incubyte.event_booking_system.dto.BookingResponse;
 import com.incubyte.event_booking_system.dto.EventRequest;
 import com.incubyte.event_booking_system.entity.Event;
 import com.incubyte.event_booking_system.service.EventService;
 import com.incubyte.event_booking_system.service.EventImageService;
+import com.incubyte.event_booking_system.service.BookingService;
 
 import jakarta.validation.Valid;
 
@@ -25,13 +31,16 @@ public class EventController {
 
     private final EventService eventService;
     private final EventImageService eventImageService;
+    private final BookingService bookingService;
 
     public EventController(
             EventService eventService,
-            EventImageService eventImageService) {
+            EventImageService eventImageService,
+            BookingService bookingService) {
 
         this.eventService = eventService;
         this.eventImageService = eventImageService;
+        this.bookingService = bookingService;
     }
 
     // CREATE EVENT
@@ -59,7 +68,6 @@ public class EventController {
     // GET ALL UPCOMING EVENTS
     @GetMapping
     public ResponseEntity<List<Event>> getAllEvents() {
-
         return ResponseEntity.ok(eventService.getAllEvents());
     }
 
@@ -74,29 +82,61 @@ public class EventController {
     // ADVANCED EVENT SEARCH
     @GetMapping("/search")
     public ResponseEntity<List<Event>> searchEvents(
-
             @RequestParam(required = false) String keyword,
-
             @RequestParam(required = false) String venue,
-
             @RequestParam(required = false) String category,
-
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
             LocalDateTime startDate,
-
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
             LocalDateTime endDate,
-
             @RequestParam(required = false) BigDecimal minPrice,
-
             @RequestParam(required = false) BigDecimal maxPrice) {
 
         return ResponseEntity.ok(
                 eventService.searchEvents(
                         keyword, venue, category,
                         startDate, endDate, minPrice, maxPrice));
+    }
+
+    // BOOK TICKETS
+    @PostMapping("/{id}/book")
+    public ResponseEntity<BookingResponse> bookEvent(
+            @PathVariable Long id,
+            @RequestBody Map<String, Integer> request,
+            Authentication authentication) {
+
+        Integer tickets = request.get("tickets");
+
+        if (tickets == null || tickets < 1) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Tickets must be at least 1");
+        }
+
+        BookingRequest bookingRequest = new BookingRequest();
+        bookingRequest.setEventId(id);
+        bookingRequest.setQuantity(tickets);
+
+        BookingResponse response = bookingService.bookTickets(
+                bookingRequest, authentication.getName());
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(response);
+    }
+
+    // ADMIN: ADD SEATS TO EVENT
+    @PostMapping("/{id}/add-seats")
+    public ResponseEntity<Event> addSeats(
+            @PathVariable Long id,
+            @RequestBody Map<String, Integer> request) {
+
+        Integer seats = request.get("seats");
+
+        Event updatedEvent = eventService.addSeats(id, seats);
+
+        return ResponseEntity.ok(updatedEvent);
     }
 
     // UPDATE EVENT
