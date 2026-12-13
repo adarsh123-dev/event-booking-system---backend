@@ -1,19 +1,16 @@
 
 package com.incubyte.event_booking_system.repository;
 
-import java.time.LocalDateTime;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.incubyte.event_booking_system.entity.Event;
-
-import jakarta.persistence.LockModeType;
 
 public interface EventRepository extends JpaRepository<Event, Long> {
 
@@ -61,7 +58,8 @@ public interface EventRepository extends JpaRepository<Event, Long> {
             @Param("maxPrice") BigDecimal maxPrice);
 
     // Lock event during ticket booking to prevent overbooking
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT e FROM Event e WHERE e.id = :id")
+    // Native SQL syntax for TiDB compatibility
+    @Query(value = "SELECT * FROM events WHERE id = :id FOR UPDATE",
+            nativeQuery = true)
     Optional<Event> findByIdForUpdate(@Param("id") Long id);
 }
