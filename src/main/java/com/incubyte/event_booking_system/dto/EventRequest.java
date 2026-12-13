@@ -1,3 +1,4 @@
+
 package com.incubyte.event_booking_system.dto;
 
 import java.math.BigDecimal;
@@ -26,6 +27,10 @@ public class EventRequest {
 
     @NotBlank(message = "Venue is required")
     private String venue;
+
+    // New category field
+    @NotBlank(message = "Event category is required")
+    private String category;
 
     @NotNull(message = "Ticket price is required")
     @DecimalMin(value = "0.0", message = "Price cannot be negative")
@@ -73,6 +78,14 @@ public class EventRequest {
 
     public void setVenue(String venue) {
         this.venue = venue;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
     }
 
     public BigDecimal getTicketPrice() {

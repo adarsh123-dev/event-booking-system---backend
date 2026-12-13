@@ -29,6 +29,10 @@ public class Event {
     @Column(nullable = false)
     private String venue;
 
+    // New field: Event category
+    @Column(nullable = false)
+    private String category;
+
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal ticketPrice;
 
@@ -38,7 +42,6 @@ public class Event {
     @Column(nullable = false)
     private Integer availableSeats;
 
-    // Event image path
     @Column(length = 500)
     private String imageUrl;
 
@@ -91,6 +94,14 @@ public class Event {
 
     public void setVenue(String venue) {
         this.venue = venue;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
     }
 
     public BigDecimal getTicketPrice() {

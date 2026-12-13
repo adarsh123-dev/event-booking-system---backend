@@ -43,6 +43,7 @@ public class EventService {
         event.setEventCode(request.getEventCode());
         event.setEventDate(request.getEventDate());
         event.setVenue(request.getVenue());
+        event.setCategory(request.getCategory());
         event.setTicketPrice(request.getTicketPrice());
         event.setTotalSeats(request.getTotalSeats());
         event.setAvailableSeats(request.getTotalSeats());
@@ -51,9 +52,10 @@ public class EventService {
         return eventRepository.save(event);
     }
 
-    // GET ALL EVENTS
+    // GET ALL UPCOMING EVENTS
     public List<Event> getAllEvents() {
-        return eventRepository.findAll();
+        return eventRepository.findByEventDateAfterOrderByEventDateAsc(
+                LocalDateTime.now());
     }
 
     // GET EVENT BY ID
@@ -64,11 +66,11 @@ public class EventService {
                         HttpStatus.NOT_FOUND, "Event not found"));
     }
 
-    // SEARCH EVENTS
+    // SEARCH EVENTS (temporary keyword search)
     public List<Event> searchEvents(String keyword) {
 
         if (keyword == null || keyword.isBlank()) {
-            return eventRepository.findAll();
+            return getAllEvents();
         }
 
         return eventRepository
@@ -96,7 +98,6 @@ public class EventService {
                     HttpStatus.CONFLICT, "Event code already exists");
         }
 
-        // Calculate already booked seats
         int bookedSeats = existingEvent.getTotalSeats()
                 - existingEvent.getAvailableSeats();
 
@@ -111,13 +112,13 @@ public class EventService {
         existingEvent.setEventCode(request.getEventCode());
         existingEvent.setEventDate(request.getEventDate());
         existingEvent.setVenue(request.getVenue());
+        existingEvent.setCategory(request.getCategory());
         existingEvent.setTicketPrice(request.getTicketPrice());
         existingEvent.setTotalSeats(request.getTotalSeats());
 
         existingEvent.setAvailableSeats(
                 request.getTotalSeats() - bookedSeats);
 
-        // Replace image only when a new image is provided
         if (imageUrl != null && !imageUrl.isBlank()) {
             existingEvent.setImageUrl(imageUrl);
         }
