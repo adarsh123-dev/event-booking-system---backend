@@ -65,14 +65,16 @@ public class SecurityConfig {
 
         configuration.setAllowedOrigins(List.of(
                 "http://localhost:5173",
-                "https://your-frontend.vercel.app"
+                "https://event-booking-system-frontend-nine.vercel.app"
         ));
 
-        configuration.setAllowedMethods(
-                List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        configuration.setAllowedMethods(List.of(
+                "GET", "POST", "PUT", "DELETE", "OPTIONS"
+        ));
 
-        configuration.setAllowedHeaders(
-                List.of("Authorization", "Content-Type"));
+        configuration.setAllowedHeaders(List.of(
+                "Authorization", "Content-Type"
+        ));
 
         configuration.setAllowCredentials(true);
 
@@ -80,6 +82,7 @@ public class SecurityConfig {
                 new UrlBasedCorsConfigurationSource();
 
         source.registerCorsConfiguration("/**", configuration);
+
         return source;
     }
 
@@ -98,20 +101,17 @@ public class SecurityConfig {
 
             .authorizeHttpRequests(auth -> auth
 
-                // Authentication APIs
+                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
                 .requestMatchers("/api/auth/**").permitAll()
 
-                // Public event browsing
                 .requestMatchers(HttpMethod.GET, "/api/events/**").permitAll()
 
-                // Uploaded images
                 .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
 
-                // Booking an event
                 .requestMatchers(HttpMethod.POST, "/api/events/*/book")
                 .hasAnyRole("USER", "ADMIN")
 
-                // Admin event management
                 .requestMatchers(HttpMethod.POST, "/api/events/**")
                 .hasRole("ADMIN")
 
@@ -121,15 +121,12 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/events/**")
                 .hasRole("ADMIN")
 
-                // Admin bookings
                 .requestMatchers("/api/bookings/admin/**")
                 .hasRole("ADMIN")
 
-                // User and admin bookings
                 .requestMatchers("/api/bookings/**")
                 .hasAnyRole("USER", "ADMIN")
 
-                // Other requests
                 .anyRequest().authenticated()
             )
 
